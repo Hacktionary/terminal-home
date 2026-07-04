@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terminal Home</title>
+    <style>
+        /* --- CSS STYLING --- */
+        body, html {
+            margin: 0;
+            padding: 0;
+            background-color: #050505;
+            color: #00ff33;
+            font-family: 'Courier New', Courier, monospace;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: flex-start;
+            padding: 20px;
+            box-sizing: border-box;
+            height: 100%;
+            width: 100%;
+            text-shadow: 0 0 5px #00ff33;
+        }
+
+        .active {
+            display: flex;
+        }
+
+        /* Scanline effect for authentic CRT look */
+        .screen::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 2;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .line {
+            margin-bottom: 8px;
+            white-space: pre-wrap;
+        }
+
+        /* Input Area Styling */
+        .input-container {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            margin-top: 15px;
+        }
+
+        .prompt {
+            color: #00ff33;
+            margin-right: 10px;
+        }
+
+        .terminal-input {
+            background: transparent;
+            border: none;
+            color: #00ff33;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 16px;
+            outline: none;
+            flex-grow: 1;
+            text-shadow: 0 0 5px #00ff33;
+        }
+
+        /* Cool Welcome Banner */
+        .welcome-banner {
+            color: #00ff33;
+            font-weight: bold;
+            border: 1px dashed #00ff33;
+            padding: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 600px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="boot-screen" class="screen active"></div>
+
+    <div id="start-screen" class="screen">
+        <div class="line">SYSTEM READY.</div>
+        <div class="line">Type 'start' to initialize system core.</div>
+        <div class="input-container">
+            <span class="prompt">></span>
+            <input type="text" id="start-input" class="terminal-input" autofocus autocomplete="off">
+        </div>
+    </div>
+
+    <div id="loading-screen" class="screen">
+        <div id="loading-text" class="line">booting</div>
+    </div>
+
+    <div id="welcome-screen" class="screen">
+        <div class="welcome-banner">
+==================================================
+        WELCOME TO THE MATRIX CENTRAL NODE        
+==================================================
+* Security Status: SECURE
+* System Version: 4.0.26
+* Select an interface architecture below to proceed.
+        </div>
+        <div class="line">Available nodes: PC, Mobile, MatrixPC, MatrixMB</div>
+        <div class="line" style="color: #888;">Type one of the choices below and press Enter.</div>
+        
+        <div class="input-container">
+            <span class="prompt">root@system:~#</span>
+            <input type="text" id="choice-input" class="terminal-input" autocomplete="off">
+        </div>
+    </div>
+
+    <script>
+        // --- LINK CONFIGURATION ---
+        // Put the links to your actual website pages here.
+        // Keep them inside the quotes. E.g., 'pc-version.html' or 'https://google.com'
+        const LINKS = {
+            'pc': 'https://sites.google.com/view/hacktionary/pc',
+            'mobile': 'https://sites.google.com/view/hacktionary/mobile',
+            'matrixpc': 'https://sites.google.com/view/hacktionary/pc/matrix',
+            'matrixmb': 'https://sites.google.com/view/hacktionary/mobile/matrix-mobile'
+        };
+
+        // Screen Elements
+        const bootScreen = document.getElementById('boot-screen');
+        const startScreen = document.getElementById('start-screen');
+        const loadingScreen = document.getElementById('loading-screen');
+        const welcomeScreen = document.getElementById('welcome-screen');
+
+        // Text arrays for the fake 5-second boot sequence
+        const bootLogs = [
+            "Initializing Core Protocols...",
+            "Loading Virtual File System... OK",
+            "Checking Network Handshake... CONNECTED",
+            "Establishing Encrypted Tunnel...",
+            "Bypassing Firewall Proxies... SUCCESS",
+            "Clearing System Logs...",
+            "Memory Dump: 0x7FFF8000 Allocated",
+            "OVERRIDE DETECTED - Core Access Granted."
+        ];
+
+        // Keep terminal inputs focused even if user clicks away
+        document.addEventListener('click', () => {
+            const activeInput = document.querySelector('.screen.active input');
+            if (activeInput) activeInput.focus();
+        });
+
+        // 1. Run the 5-Second Boot Screen
+        let logIndex = 0;
+        const logInterval = setInterval(() => {
+            if (logIndex < bootLogs.length) {
+                const line = document.createElement('div');
+                line.className = 'line';
+                line.textContent = `[+] ${bootLogs[logIndex]}`;
+                bootScreen.appendChild(line);
+                logIndex++;
+            } else {
+                clearInterval(logInterval);
+                // Transition to Start Screen after ~5 seconds
+                setTimeout(() => {
+                    bootScreen.classList.remove('active');
+                    startScreen.classList.add('active');
+                    document.getElementById('start-input').focus();
+                }, 1000);
+            }
+        }, 500); // Spaces out logs over 4-5 seconds
+
+        // 2. Handle 'start' Command Input
+        const startInput = document.getElementById('start-input');
+        startInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const value = this.value.trim().toLowerCase();
+                if (value === 'start') {
+                    startScreen.classList.remove('active');
+                    loadingScreen.classList.add('active');
+                    runLoadingAnimation();
+                } else {
+                    // Reset if they type anything else
+                    this.value = '';
+                }
+            }
+        });
+
+        // 3. Run "booting..." Dot Animation Loop
+        function runLoadingAnimation() {
+            const loadingText = document.getElementById('loading-text');
+            let dots = 0;
+            let cycles = 0;
+            
+            const dotInterval = setInterval(() => {
+                dots = (dots + 1) % 4;
+                loadingText.textContent = "booting" + ".".repeat(dots);
+                
+                if (dots === 0) cycles++;
+                
+                // End loading animation after 3 full cycles
+                if (cycles === 3) {
+                    clearInterval(dotInterval);
+                    loadingScreen.classList.remove('active');
+                    welcomeScreen.classList.add('active');
+                    document.getElementById('choice-input').focus();
+                }
+            }, 300);
+        }
+
+        // 4. Handle Final Navigation Choice
+        const choiceInput = document.getElementById('choice-input');
+        choiceInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const choice = this.value.trim().toLowerCase();
+                
+                // Check if what they typed exists in our LINKS mapping
+                if (LINKS[choice]) {
+                    // Changes page in the EXACT SAME tab
+                    window.location.href = LINKS[choice];
+                } else {
+                    // Alert user of invalid command, clear terminal line
+                    alert("Unknown node architecture. Please type PC, Mobile, MatrixPC, or MatrixMB.");
+                    this.value = '';
+                }
+            }
+        });
+    </script>
+</body>
+</html>
