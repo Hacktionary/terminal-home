@@ -26,6 +26,7 @@
             height: 100%;
             width: 100%;
             text-shadow: 0 0 5px #00ff33;
+            overflow-y: auto;
         }
 
         .active {
@@ -39,7 +40,7 @@
             position: absolute;
             top: 0; left: 0; bottom: 0; right: 0;
             background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
-            z-index: 2;
+            z-index: 9999;
             background-size: 100% 2px, 3px 100%;
             pointer-events: none;
         }
@@ -55,11 +56,13 @@
             width: 100%;
             align-items: center;
             margin-top: 15px;
+            flex-shrink: 0;
         }
 
         .prompt {
             color: #00ff33;
             margin-right: 10px;
+            white-space: nowrap;
         }
 
         .terminal-input {
@@ -82,6 +85,14 @@
             margin-bottom: 20px;
             width: 100%;
             max-width: 600px;
+        }
+
+        /* Non-copyable container style for gibberish challenge */
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
         }
     </style>
 </head>
@@ -120,10 +131,44 @@
         </div>
     </div>
 
+    <div id="scieppend-auth-screen" class="screen">
+        <div class="line">CRITICAL: SECURE NODE ATTEMPT DETECTED.</div>
+        <div class="input-container">
+            <span class="prompt">ENTER PASS-PHRASE ></span>
+            <input type="password" id="scieppend-pass-input" class="terminal-input" autocomplete="off">
+        </div>
+    </div>
+
+    <div id="scieppend-main-screen" class="screen">
+        <div id="scieppend-typewriter-target" class="line"></div>
+        <div id="scieppend-menu-options" class="line" style="display:none; margin-top:20px; color:#888;">
+Options: 'exit' | 'further' | 'questions' | 'challenge'
+        </div>
+        <div id="scieppend-input-container" class="input-container" style="display:none;">
+            <span class="prompt">scieppend@node:~$</span>
+            <input type="text" id="scieppend-main-input" class="terminal-input" autocomplete="off">
+        </div>
+    </div>
+
+    <div id="scieppend-sub-screen" class="screen">
+        <div id="scieppend-sub-content" class="line"></div>
+        <div class="line" style="color:#888; margin-top:20px;">Options: 'back' | 'exit'</div>
+        <div class="input-container">
+            <span class="prompt">scieppend@sub:~$</span>
+            <input type="text" id="scieppend-sub-input" class="terminal-input" autocomplete="off">
+        </div>
+    </div>
+
+    <div id="plugboard-screen" class="screen">
+        <div id="plugboard-typewriter-target" class="line"></div>
+        <div id="plugboard-input-container" class="input-container" style="display:none;">
+            <span class="prompt">plugboard@verify:~#</span>
+            <input type="text" id="plugboard-input" class="terminal-input" autocomplete="off">
+        </div>
+    </div>
+
     <script>
         // --- LINK CONFIGURATION ---
-        // Put the links to your actual website pages here.
-        // Keep them inside the quotes. E.g., 'pc-version.html' or 'https://google.com'
         const LINKS = {
             'pc': 'https://sites.google.com/view/hacktionary/pc',
             'mobile': 'https://sites.google.com/view/hacktionary/mobile',
@@ -131,13 +176,34 @@
             'matrixmb': 'https://sites.google.com/view/hacktionary/mobile/matrix-mobile'
         };
 
-        // Screen Elements
+        const VOCAB_TEXT = `VOCABULARY. \n\n\nffenung  (51.  3  ;  28),  ministration, \n\nservice ,'  first  course. \niS'eod  (51.  &),  people,  nation;  re- \ngion,   country,    province.      [Cf. \n\nGer.  Deutsch.'] \nlafeoden  (43),  lord.    [<  ^eod  ;  cf. \n\ndryhten  <  dryht,      cyning  < \n\ncynn.] \nIgTeoden-hold  (58),  faithful  to  his \n\nlord. \niafeod-guma    (53),    man    of    the \n\npeople. \niafeod-scipe    (44.   1 ;    144),    disci- \nline. \n9'eos,  see  85. \n\nlafeow  (58),  bond,  unfree,  serving. \niSeow-dom  (43),  service. \n8'es,  see  85. \nffider     («yder)      (75),      thither; \n\nwherever. \nigfiestru    ('Sriostru)      (47),     plur., \n\ndarkness.    [Cf.  Ger.  duster,  and, \n\nfor  the  plural,  Lat.  tenehroe.'] \ntSra.   (S3,    81),    thy,   thine.     [Ger. \n\ndein.'] \nIJinen   (51.   5),    handmaid.     [Cf. \n\niffegn.] \nSJing   (47),   thing;  sake;   Snige \n\nafinga,    in    any    way,    by   any \n\nmeans. \naPing-gewrit  (47),  document. \nffis,  3'isne,  iSPissa,  safisse,  8'isses, \naffissum,  see  85. \nlafiwen  (51.  5),  handmaid. \nigToIian  (118),  endure,  experience. \n\n[Scotch  thole ;  cf .  Ger.  dulden.'] \nffon,  see   84,  175  f£. ;    sometiraes \n\nfor    iffSm,    15'am,    through    the \n\nshortened  9'ain,  ©"an. \nlaPone,  see  84. \ijonne,  then ;  when  ;   than  (with \n\ncomparatives)  ;       iS'onne    .    .    . \n\nfSonne  (202),  when  .  .  .  {then). \nlafoafor  (43),  ball. \n\n\nIgfrean  (113),  rebuke. \n\narreat  (43),  band,  crowd,  multi- \ntude. \n\narreatian  (118),  reprove,  chide. \n[Cf.  Mod.  Eng.  threaten.'] \n\nS'ridda  (78),  third.     [Ger.  dritte.'] \n\na-rie  ("Sry)  (78,  79),  three.  [Ger. \n\ndrei.] \n\nSPrines  (51.  5;  144),  trinity. \n\narringan  (III.  104) ,  press  forward. \n[Ger.  dringen;  ef.  Mod.  Eng. \nthrong.] \n\n9'riostru,  see  IgFiestru. \n\nffriste  (59),  bold,  confident.  [Ger. \n\ndreist.] \n\n3'ri9'cyning,  see  S'ryS'cyning. \n\n9'rolit-heard  (58),  patient,  much- \nenduring. \n\niS'rowian  (118),  suffer,  endure. \n\nQ'rowung  (51.  3),  passion. \n\nfSrj,  see  3'rie. \n\nS'rym(m)  (43),  force;  troop; \nglory. \n\nSfrym-faest  (58,  146),  glorious. \n\n^rym-full  (58,  146),  glorious. \n\nSTrymlic  (57),  glorious. \n\nSfrym-sittende  (61),  sitting  in \nglory. \n\n9'ry9'  (51.  b),  might;  the  transla- \ntion of  }?reata  ^ryaTum,  p.  219, \n1.  3,  is  doubtful. \n\naCryS'-bearn  (47,  38),  mighty  son, \ni.e.  mighty  youth. \n\nafryigr-cyning  (^Sri^-)  (43),  king \nof  might. \n\n9'n,  see  81. \n\nS'uliton,  see  9'ynceaii. \n\nigfurfan  (131),  need.  [Ger.  (be)- \ndurfen.] \n\nafurh,  through;  throughout;  in; \nby;  by  means  of;  'Surh  eall, \nsee  eall.  [Mod.  Eng.  th{o)r- \nough  •  Chaucer  has \nKnight's  Tale  362.] \n\n\nVOCABULARY. \n\n\n309 \n\n\n9'urstig  (57),  thirsty.  [Ger. \ndurstig.'] \n\n9" us,  thus  (always  with  a  verb  of \nutterance  in  these  texts). \n\n9'usencl  (78,  79),  thousand.  [Ger. \ntausend.'] \n\n9'asend-mgelum  (72),  by  thou- \nsands. \n\naCwieres  ('Sweores)  (71),  trans- \nversely. \n\n9"y,  see  84,  175  ff. \n\n9'ys,  see  85. \n\nlafyder,  see  9'ider. \n\n9'y-lses-9'e,  lest.  [Cf.  Lat.  quo- \nminus.^ \n\nSPyllic  (89,  a),  such  like,  this \nkind. \n\nfSyn  (113),  coerce,  restrain. \n\nlafyncean  (114  ;  164.  V),  seem. \n[Ger.  dunken,  Mod.  Eng.  (me)- \nthinks.^ \n\nfSfrel  (47),  hole.  [<  *S'urliil \n(16).  Cf.  Chaucer,  KnighVs \nPale  1852;  Spenser,  F.  Q.  1.  11. \n20,  22.] \n\nlafyrstan  (113,  190),  thirst.  [Ger. \ndursten,  Mod.  Eng.  thirst.^ \n\nQ'yssum,  see  85. \n\nU. \n\nufan-weard  (58;  166.  1),  upper, \nabove. \n\nuhte  (53.  1),  dawn,  daybreak.`;
+
+        const COMPLETED_CHALLENGE_TEXT = `Well good job, I don't know how you found out about the scieppend command, but congratulations. You have come all this way, and you have a reward awaiting you, the secret of who created this. There was a lot of effort put into this, and only one person has ever been given this key, which if you go back to the beginning, do not enter 'start' but rather you shall enter 'plugboard' and you shall find this knowledge.`;
+
+        // Fixed Array of 8 Possible Decryption Challenge Keys
+        const FIXED_CHALLENGES = [
+            "K9xP!mQ2vB7w",
+            "tZ4$rF9@mK1v",
+            "bN7&hY3#xP8w",
+            "qW2!vB8*mK4x",
+            "pL9#zQ1$vB7m",
+            "hY4&mK2@xP9w",
+            "vB8!tZ3#mK7x",
+            "mK1$xP9&hY4v"
+        ];
+
+        // UI Target Hooks
         const bootScreen = document.getElementById('boot-screen');
         const startScreen = document.getElementById('start-screen');
         const loadingScreen = document.getElementById('loading-screen');
         const welcomeScreen = document.getElementById('welcome-screen');
+        const scieppendAuthScreen = document.getElementById('scieppend-auth-screen');
+        const scieppendMainScreen = document.getElementById('scieppend-main-screen');
+        const scieppendSubScreen = document.getElementById('scieppend-sub-screen');
+        const plugboardScreen = document.getElementById('plugboard-screen');
 
-        // Text arrays for the fake 5-second boot sequence
+        let challengeTargetString = ""; 
+
         const bootLogs = [
             "Initializing Core Protocols...",
             "Loading Virtual File System... OK",
@@ -149,61 +215,93 @@
             "OVERRIDE DETECTED - Core Access Granted."
         ];
 
-        // Keep terminal inputs focused even if user clicks away
+        // Automatic focus enforcement
         document.addEventListener('click', () => {
             const activeInput = document.querySelector('.screen.active input');
             if (activeInput) activeInput.focus();
         });
 
-        // 1. Run the 5-Second Boot Screen
-        let logIndex = 0;
-        const logInterval = setInterval(() => {
-            if (logIndex < bootLogs.length) {
-                const line = document.createElement('div');
-                line.className = 'line';
-                line.textContent = `[+] ${bootLogs[logIndex]}`;
-                bootScreen.appendChild(line);
-                logIndex++;
-            } else {
-                clearInterval(logInterval);
-                // Transition to Start Screen after ~5 seconds
-                setTimeout(() => {
-                    bootScreen.classList.remove('active');
-                    startScreen.classList.add('active');
-                    document.getElementById('start-input').focus();
-                }, 1000);
-            }
-        }, 500); // Spaces out logs over 4-5 seconds
+        // Soft Reset Matrix Routing Engine
+        function globalSystemReboot() {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            bootScreen.innerHTML = "";
+            bootScreen.classList.add('active');
+            
+            document.getElementById('start-input').value = "";
+            document.getElementById('choice-input').value = "";
+            document.getElementById('scieppend-pass-input').value = "";
+            document.getElementById('scieppend-main-input').value = "";
+            document.getElementById('scieppend-sub-input').value = "";
+            document.getElementById('plugboard-input').value = "";
+            
+            document.getElementById('scieppend-menu-options').style.display = "none";
+            document.getElementById('scieppend-input-container').style.display = "none";
+            document.getElementById('plugboard-input-container').style.display = "none";
+            document.getElementById('scieppend-typewriter-target').textContent = "";
+            document.getElementById('plugboard-typewriter-target').textContent = "";
+            
+            runBootSequence();
+        }
 
-        // 2. Handle 'start' Command Input
+        // 1. Initial 5-Second System Boot Log Loop
+        function runBootSequence() {
+            let logIndex = 0;
+            const logInterval = setInterval(() => {
+                if (logIndex < bootLogs.length) {
+                    const line = document.createElement('div');
+                    line.className = 'line';
+                    line.textContent = `[+] ${bootLogs[logIndex]}`;
+                    bootScreen.appendChild(line);
+                    logIndex++;
+                    bootScreen.scrollTop = bootScreen.scrollHeight;
+                } else {
+                    clearInterval(logInterval);
+                    setTimeout(() => {
+                        bootScreen.classList.remove('active');
+                        startScreen.classList.add('active');
+                        document.getElementById('start-input').focus();
+                    }, 1000);
+                }
+            }, 500);
+        }
+
+        // Initialize script trigger on window ready
+        runBootSequence();
+
+        // 2. Main Prompt Listener (Interprets 'start', 'scieppend', and 'plugboard')
         const startInput = document.getElementById('start-input');
         startInput.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
                 const value = this.value.trim().toLowerCase();
+                
                 if (value === 'start') {
                     startScreen.classList.remove('active');
                     loadingScreen.classList.add('active');
                     runLoadingAnimation();
+                } else if (value === 'scieppend') {
+                    startScreen.classList.remove('active');
+                    scieppendAuthScreen.classList.add('active');
+                    document.getElementById('scieppend-pass-input').focus();
+                } else if (value === 'plugboard') {
+                    startScreen.classList.remove('active');
+                    plugboardScreen.classList.add('active');
+                    runPlugboardSequence();
                 } else {
-                    // Reset if they type anything else
+                    // Blank clearing if input matching defaults fail
                     this.value = '';
                 }
             }
         });
 
-        // 3. Run "booting..." Dot Animation Loop
+        // 3. Fake Core Loading Dots Script Animation
         function runLoadingAnimation() {
             const loadingText = document.getElementById('loading-text');
             let dots = 0;
             let cycles = 0;
-            
             const dotInterval = setInterval(() => {
                 dots = (dots + 1) % 4;
                 loadingText.textContent = "booting" + ".".repeat(dots);
-                
                 if (dots === 0) cycles++;
-                
-                // End loading animation after 3 full cycles
                 if (cycles === 3) {
                     clearInterval(dotInterval);
                     loadingScreen.classList.remove('active');
@@ -213,20 +311,177 @@
             }, 300);
         }
 
-        // 4. Handle Final Navigation Choice
+        // 4. Handle Standard Architecture Redirection Nodes
         const choiceInput = document.getElementById('choice-input');
         choiceInput.addEventListener('keydown', function(e) {
             if (e.key === 'Enter') {
                 const choice = this.value.trim().toLowerCase();
-                
-                // Check if what they typed exists in our LINKS mapping
                 if (LINKS[choice]) {
-                    // Changes page in the EXACT SAME tab
                     window.location.href = LINKS[choice];
                 } else {
-                    // Alert user of invalid command, clear terminal line
                     alert("Unknown node architecture. Please type PC, Mobile, MatrixPC, or MatrixMB.");
                     this.value = '';
+                }
+            }
+        });
+
+        // 5. Secure Gate Auth Layer for Scieppend
+        const scieppendPassInput = document.getElementById('scieppend-pass-input');
+        scieppendPassInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const pass = this.value.trim();
+                // Match case-sensitive string precisely as specified
+                if (pass === "the gift of") {
+                    scieppendAuthScreen.classList.remove('active');
+                    scieppendMainScreen.classList.add('active');
+                    runScieppendTypewriter();
+                } else {
+                    alert("ACCESS DENIED // INVALID ENCRYPTION KEY.");
+                    globalSystemReboot();
+                }
+            }
+        });
+
+        // 6. Dual-Rate Dynamic Speed Typewriter Engine
+        function runScieppendTypewriter() {
+            const target = document.getElementById('scieppend-typewriter-target');
+            target.textContent = "";
+            let index = 0;
+            
+            const slowBoundary = 240; // Approx first few lines to drag out to 15s
+            const slowDelay = 15000 / slowBoundary; // Calculating ~62ms per char
+            const fastDelay = 1; // Unlocked hyper typewriter rate
+
+            function typeChar() {
+                if (index < VOCAB_TEXT.length) {
+                    target.textContent += VOCAB_TEXT[index];
+                    index++;
+                    scieppendMainScreen.scrollTop = scieppendMainScreen.scrollHeight;
+                    
+                    let currentDelay = (index <= slowBoundary) ? slowDelay : fastDelay;
+                    setTimeout(typeChar, currentDelay);
+                } else {
+                    // Reveal user execution panels once dumping resolves
+                    document.getElementById('scieppend-menu-options').style.display = "block";
+                    document.getElementById('scieppend-input-container').style.display = "flex";
+                    document.getElementById('scieppend-main-input').focus();
+                }
+            }
+            typeChar();
+        }
+
+        // 7. Scieppend Sub-Environment Router Switch
+        const scieppendMainInput = document.getElementById('scieppend-main-input');
+        scieppendMainInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const cmd = this.value.trim().toLowerCase();
+                this.value = "";
+
+                if (cmd === 'exit') {
+                    globalSystemReboot();
+                } else if (cmd === 'further') {
+                    scieppendMainScreen.classList.remove('active');
+                    scieppendSubScreen.classList.add('active');
+                    document.getElementById('scieppend-sub-content').innerHTML = `<blockquote>"May this tusk root out the lice of the hair and the beard."</blockquote>`;
+                    document.getElementById('scieppend-sub-input').focus();
+                } else if (cmd === 'questions') {
+                    scieppendMainScreen.classList.remove('active');
+                    scieppendSubScreen.classList.add('active');
+                    document.getElementById('scieppend-sub-content').innerHTML = `
+1. What processing framework governs human consciousness?
+2. Does the universe compile inside a larger host array?
+3. What happens when the master system runtime loops to infinity?
+4. How deep does the node chain stretch beneath our core layer?`;
+                    document.getElementById('scieppend-sub-input').focus();
+                } else if (cmd === 'challenge') {
+                    // Pull a completely static safe string from our 8 combinations
+                    const randomIndex = Math.floor(Math.random() * FIXED_CHALLENGES.length);
+                    challengeTargetString = FIXED_CHALLENGES[randomIndex];
+                    
+                    scieppendMainScreen.classList.remove('active');
+                    scieppendSubScreen.classList.add('active');
+                    
+                    // Display interface overlay
+                    document.getElementById('scieppend-sub-content').innerHTML = `
+<div class="no-select" style="color:#ff3333; font-weight:bold; border:1px solid #ff3333; padding:10px; margin-bottom:10px;">
+SECURITY DECRYPTION INTERFACES: RE-TYPE THE KEY PATTERN MANUALLY EXACTLY TO COMPLETE VERIFICATION:
+</div>
+<div class="no-select" style="background:#111; padding:10px; border-radius:4px; font-size:18px; letter-spacing:2px; color:#ffff33; margin-bottom:15px; font-weight:bold; text-align:center;">${challengeTargetString}</div>`;
+                    document.getElementById('scieppend-sub-input').focus();
+                } else {
+                    alert("Unrecognized system node argument.");
+                }
+            }
+        });
+
+        // 8. Handle Back/Exit and Parity Matching on Challenge String
+        const scieppendSubInput = document.getElementById('scieppend-sub-input');
+        scieppendSubInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const val = this.value.trim();
+                const normalized = val.toLowerCase();
+
+                if (normalized === 'exit') {
+                    globalSystemReboot();
+                } else if (normalized === 'back') {
+                    challengeTargetString = ""; // Purge matching target
+                    scieppendSubScreen.classList.remove('active');
+                    scieppendMainScreen.classList.add('active');
+                    document.getElementById('scieppend-main-input').focus();
+                } else if (challengeTargetString !== "" && val === challengeTargetString) {
+                    challengeTargetString = ""; // Clears validation loop
+                    document.getElementById('scieppend-sub-content').innerHTML = `<div style="color:#00ffaa; white-space: pre-wrap;">${COMPLETED_CHALLENGE_TEXT}</div>`;
+                    this.value = "";
+                } else {
+                    if (challengeTargetString !== "") {
+                        alert("CHALLENGE ENTRY VALUE DEVIATES FROM KEY OVERLAY. REFUSED.");
+                    } else {
+                        alert("Invalid navigation command.");
+                    }
+                    this.value = "";
+                }
+            }
+        });
+
+        // 9. Plugboard Alternate Pipeline Verification Typewriter
+        function runPlugboardSequence() {
+            const target = document.getElementById('plugboard-typewriter-target');
+            target.textContent = "";
+            const msg = "Congrats, you have completed my challenge, and your reward. Simply type 'yes' if you wish to proceed, if not type 'reboot'";
+            let index = 0;
+
+            function typePlugboard() {
+                if (index < msg.length) {
+                    target.textContent += msg[index];
+                    index++;
+                    plugboardScreen.scrollTop = plugboardScreen.scrollHeight;
+                    setTimeout(typePlugboard, 45);
+                } else {
+                    document.getElementById('plugboard-input-container').style.display = "flex";
+                    document.getElementById('plugboard-input').focus();
+                }
+            }
+            typePlugboard();
+        }
+
+        // 10. Final Verification Pipeline Processor Loop
+        const plugboardInput = document.getElementById('plugboard-input');
+        plugboardInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const val = this.value.trim().toLowerCase();
+                if (val === 'reboot') {
+                    globalSystemReboot();
+                } else if (val === 'yes') {
+                    const line = document.createElement('div');
+                    line.className = 'line';
+                    line.style.color = '#ffff33';
+                    line.style.marginTop = '15px';
+                    line.textContent = "Coleawesome3333, better known as Nocos, has made this, thank you for using this program, type 'reboot' to leave.";
+                    plugboardScreen.appendChild(line);
+                    this.value = "";
+                    plugboardScreen.scrollTop = plugboardScreen.scrollHeight;
+                } else {
+                    this.value = "";
                 }
             }
         });
